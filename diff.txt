@@ -1,0 +1,64 @@
+diff --git a/README.md b/README.md
+index e57fe67..a33118a 100644
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-# NIP rent
++# NI rent
+ 
+ Aplikacja do rozliczania najmowanych mieszkań.
+ 
+@@ -10,4 +10,4 @@ Aplikacja do rozliczania najmowanych mieszkań.
+ python3.12 -m venv venv
+ source venv/bin/activate
+ pip install -r requirements.txt
+-```
+\ No newline at end of file
++```
+diff --git a/tests/test_integration.py b/tests/test_integration.py
+index 79529ca..2173341 100644
+--- a/tests/test_integration.py
++++ b/tests/test_integration.py
+@@ -1,8 +1,9 @@
+-from src.models import Apartment
++import pytest
++
++from src.models import Apartment, ApartmentEvent
+ from src.manager import Manager
+ from src.models import Parameters
+ 
+-
+ def test_load_data():
+     parameters = Parameters()
+     manager = Manager(parameters)
+@@ -29,4 +30,27 @@ def test_if_tenants_have_valid_apartment_keys():
+     assert manager.check_tenants_apartment_keys() == True
+ 
+     manager.tenants['tenant-1'].apartment = 'invalid-key'
+-    assert manager.check_tenants_apartment_keys() == False
+\ No newline at end of file
++    assert manager.check_tenants_apartment_keys() == False
++
++def test_apartment_events_report():
++    parameters = Parameters()
++    manager = Manager(parameters)
++    manager.load_additional_data()
++
++    assert len(manager.apartment_events) == 3
++    for event in manager.apartment_events:
++        assert isinstance(event, ApartmentEvent)
++
++    report = manager.generate_apartment_events_report('apart-polanka')
++    assert len(report) == 3
++
++    manager.apartment_events[0].solved = True
++    report = manager.generate_apartment_events_report('apart-polanka')
++    assert len(report) == 2
++    assert manager.apartment_events[0] not in report
++
++    report = manager.generate_apartment_events_report('apart-polanka', only_unsolved=False)
++    assert len(report) == 3
++
++    with pytest.raises(ValueError):
++        manager.generate_apartment_events_report('invalid-key')
+\ No newline at end of file
